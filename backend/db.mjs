@@ -39,7 +39,7 @@ export async function createPostgresWorkspaceStore(databaseUrl) {
 
   async function init() {
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS user_workspaces (
+      CREATE TABLE IF NOT EXISTS nemo_user_workspaces (
         uid TEXT PRIMARY KEY,
         profile_json JSONB,
         income_sources_json JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -51,7 +51,7 @@ export async function createPostgresWorkspaceStore(databaseUrl) {
       );
     `);
     await pool.query(`
-      CREATE TABLE IF NOT EXISTS sync_audit_log (
+      CREATE TABLE IF NOT EXISTS nemo_sync_audit_log (
         id BIGSERIAL PRIMARY KEY,
         uid TEXT NOT NULL,
         event_type TEXT NOT NULL,
@@ -74,7 +74,7 @@ export async function createPostgresWorkspaceStore(databaseUrl) {
     async getWorkspace(uid) {
       const result = await pool.query(
         `SELECT uid, profile_json, income_sources_json, budgets_json, transactions_json, goals_json, conversations_json, updated_at
-         FROM user_workspaces WHERE uid = $1`,
+         FROM nemo_user_workspaces WHERE uid = $1`,
         [uid],
       );
       const row = result.rows[0];
@@ -93,7 +93,7 @@ export async function createPostgresWorkspaceStore(databaseUrl) {
     async upsertWorkspace(uid, workspace) {
       const updatedAt = workspace.updatedAt || new Date().toISOString();
       await pool.query(
-        `INSERT INTO user_workspaces (
+        `INSERT INTO nemo_user_workspaces (
            uid, profile_json, income_sources_json, budgets_json, transactions_json, goals_json, conversations_json, updated_at
          ) VALUES ($1, $2::jsonb, $3::jsonb, $4::jsonb, $5::jsonb, $6::jsonb, $7::jsonb, $8::timestamptz)
          ON CONFLICT (uid) DO UPDATE SET
@@ -116,7 +116,7 @@ export async function createPostgresWorkspaceStore(databaseUrl) {
         ],
       );
       await pool.query(
-        'INSERT INTO sync_audit_log (uid, event_type) VALUES ($1, $2)',
+        'INSERT INTO nemo_sync_audit_log (uid, event_type) VALUES ($1, $2)',
         [uid, 'workspace_upsert'],
       ).catch(() => {});
       return {
