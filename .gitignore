@@ -59,6 +59,8 @@ Thumbs.db
 /PHYSICAL PHONE TESTING SCREENSHOTS/
 /scripts/
 
-# Track only the active Studio 3D Nemo mascot assets
+# Track only the active Studio 3D Nemo mascot assets and active app images
 /MASCOT/*
 !/MASCOT/nemo-studio-*.png
+/assets/icons/nemo-mark-screen.webp
+/assets/images/*.webp

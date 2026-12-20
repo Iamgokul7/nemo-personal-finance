@@ -1,77 +1,71 @@
-# Nemo
+# Nemo Personal Finance
 
-Nemo is an Android-first, local-first personal finance companion. The app includes onboarding, a financial snapshot, Budget, Goals, and Ask Nemo.
+Nemo Personal Finance is an AI-powered personal finance companion built with React Native (Expo), custom Android native Kotlin modules, a Node.js and PostgreSQL backend on Render, Firebase Authentication, and Gemini 3.5 Flash Lite.
 
-## Local development
+## Key Capabilities
 
-Use Node.js 22.13 or newer and npm. From this folder in PowerShell, run:
+- **Authentication & Multi-Account Workspaces:** Firebase Authentication supporting Email/Password, Password Reset, Google Sign-In, and SMS OTP with strict per-UID workspace isolation.
+- **Guided Financial Onboarding (Manual & Voice):** 7-step guided flow supporting both manual entry and hands-free Android voice onboarding (custom native TTS/STT bridge), optional debt/EMI and financial focus tracking, jump-to-edit review, and instant tap-to-edit overrides.
+- **On-Device Bank Statement Upload (PDF & CSV):** Native Android PDFBox + `PdfRenderer` module extracts transactions, renders a Page-1 visual preview, runs a digital text-layer check, auto-categorizes spending, detects duplicates, supports inline row editing, and allows per-file data removal from Profile.
+- **Personalized Dashboard & Native 3D Charts:** Separates actual recorded figures from setup estimates, featuring custom native Android 3D extruded spending breakdown donuts, Apple Fitness-style concentric 3D goal rings, 3D frosted-glass vs. actual-spent category bars, and personalized financial insights.
+- **Income, Budget & Goals Management:** Multi-source income manager (Monthly, Bi-weekly, Weekly, Yearly), GPU-accelerated budget editor with finger-drag slider and quick-target pills, collapsible transaction ledger with period/type/category filters, and icon-driven swipe actions for goals.
+- **AI Companion (Ask Nemo):** Grounded multi-turn conversations powered by Gemini 3.5 Flash Lite via the Render Node.js API, paired with an automated response guard, zero-hallucination offline fallback, voice chat, and multi-conversation history.
+- **Daily Experience & Cloud Sync:** Interactive 3D Nemo mascot with three finishes, button-origin circular GPU light/dark theme transition, reboot-persistent native Android reminder notifications with deep-linking, and offline-first PostgreSQL cloud sync.
 
-```powershell
-npm install
-npm run typecheck
-npm run lint
-npx expo-doctor
-npm run start
+## Tech Stack
+
+- **Mobile:** React Native 0.88, Expo 58, Expo Router, TypeScript, Zustand, Zod
+- **Custom Android Native Modules (`android/app/src/main/java/com/gokulp/nemo/`):**
+  - `NemoCharts3DViewManager.kt` — Native 3D Donut, Concentric 3D Goal Rings, and 3D Glass-vs-Spent Prism Bars
+  - `ThemeRevealPackage.kt` — Hardware-accelerated button-origin circular dark/light theme wipe
+  - `NemoVoicePackage.kt` — Continuous Android SpeechRecognizer & TextToSpeech bridge
+  - `StatementPdfPackage.kt` — On-device PDFBox extraction + `PdfRenderer` Page-1 preview & text check
+  - `NemoNotificationsPackage.kt` & `NemoReminderReceiver.kt` — Reboot-persistent `AlarmManager` reminders with `nemo://` deep-linking
+- **Backend & Database (`backend/`):** Node.js HTTP REST API, PostgreSQL (`pg`), Firebase ID token JWT verification (`node:crypto`), Render Blueprint (`render.yaml`)
+- **AI & Auth:** Gemini 3.5 Flash Lite (Google AI Studio) and Firebase Auth
+
+## Project Structure
+
+```text
+app/            Expo Router screens (login, onboarding/*, (main)/*)
+src/            Components, finance models, motion primitives, AI/sync/voice/notification services, Zustand stores, theme
+backend/        Self-contained Node.js API + PostgreSQL store + Firebase token verifier + test suite
+android/        Android native configuration, launcher assets, and custom Kotlin modules
+MASCOT/         Studio 3D Nemo mascot renders (Mint, Pearl, Midnight)
+tests/          Regression and navigation/WCAG contrast test suites
+render.yaml     Render Blueprint for deploying the Node.js API
 ```
 
-Open the project in a compatible Expo Go client. With an Android emulator running or an authorized USB device connected, use `npm run android` to open the project from the terminal.
+## Local Setup
 
-`app.json` declares the Nemo app name, portrait orientation, Android package `com.gokulp.nemo`, and Expo Router plugin. `app/` contains file-based routes and `src/` is reserved for shared code. The `assets/` and `docs/` directories are reserved for local assets and project documentation. Git tracks directories once they contain files.
+### 1. Mobile App
 
-The `preview` profile in `eas.json` selects an Android APK for internal distribution. An EAS project and Android signing configuration can be linked when the first build is needed.
-
-## Optional online mode for Ask Nemo
-
-Ask Nemo works offline by default. Online mode sends the current question to a separate Nemo server, which asks Gemini to classify it. Nemo builds the answer on-device from the saved financial records. The request excludes those records, profile data, and earlier messages. Online consent lasts for the current app session. Timeouts, missing configuration, and provider errors use the offline answer.
-
-### Run the server locally
-
-1. Create an ignored `backend/.env` file and set `GEMINI_API_KEY` there. The server defaults to `gemini-3.5-flash-lite`. Set `GEMINI_MODEL` to override it and `NEMO_ASSISTANT_PORT` to change the default port of 8787.
-2. Run `npm run assistant:server`. It binds to `127.0.0.1`. Without a key it returns an unavailable response, which the app handles offline.
-3. In a separate PowerShell window, set the mobile endpoint and start Expo. For the Android emulator, use:
-
-```powershell
-$env:EXPO_PUBLIC_NEMO_ASSISTANT_URL = 'http://10.0.2.2:8787/v1/assistant/intent'
-npm run start
+```bash
+npm install
+cp .env.example .env
 ```
 
-4. Open **Ask Nemo → Online options → Enable for this session**. Use a question such as “How much are my outflows?” to try online classification.
+Configure `.env` with your local or hosted values (`EXPO_PUBLIC_FIREBASE_ENABLED`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_NEMO_API_URL`) and place your local `google-services.json` at `android/app/google-services.json` (git-ignored).
 
-The endpoint is public configuration. Keep the Gemini credential in the server environment. Plain HTTP is limited to development loopback addresses and the Android emulator host alias. For a physical USB device in development, use `adb reverse tcp:8787 tcp:8787` and set the app endpoint to `http://127.0.0.1:8787/v1/assistant/intent`. If the development client blocks HTTP, use a privately reachable HTTPS endpoint. Release builds require HTTPS. Keep this development server behind a private or authenticated gateway if it needs to be accessed beyond loopback.
+### 2. Backend Server (Node.js + PostgreSQL)
 
-Run `npm run test:assistant:server` to exercise the HTTP server with a simulated Gemini API. The test suite requires no API key.
-
-## Ask Nemo voice
-
-Use **Read answer aloud** under a reply for manual playback. Open **Voice settings** to preview a voice or turn on automatic reading of new replies. Nemo starts with the voice style selected during onboarding. Changes here are saved separately, and automatic reading defaults to off.
-
-On Android, Nemo chooses an English voice whose engine identifier indicates local playback. Voice styles depend on labels supplied by the engine. When the preferred style is unavailable, Nemo uses an eligible English voice. If the engine exposes no identifiable local English voice, text chat stays available. Nemo uses device text-to-speech with no microphone access or audio uploads.
-
-Run `npm run test:voice` for speech lifecycle, sanitization, and settings tests with a simulated speech engine and local storage.
-
-## Main navigation
-
-After onboarding, Home, Budget, Goals, Ask Nemo, and Profile share one floating navigation bar. The bar contracts to icons as you scroll down and restores its labels when you scroll back up. While the keyboard is open, the bar clears the screen for forms and the chat composer.
-
-Profile shows your saved name and currency, and lets you change the theme and voice settings. Open Ask Nemo to preview the selected voice. Run `npm run test:navigation` to check the route structure, scroll behavior, and theme persistence.
-
-## Android pre-build QA
-
-From the project root, run:
-
-```powershell
+```bash
+cd backend
 npm install
-npx expo install --check
+```
+
+Set `GEMINI_API_KEY`, `DATABASE_URL` (optional locally — falls back to in-memory store), and `FIREBASE_PROJECT_ID` in an ignored `backend/.env` file, then start:
+
+```bash
+npm run assistant:server
+```
+
+## Verification & Tests
+
+```bash
 npm run typecheck
 npm run lint
-npx expo-doctor
-npm run test:navigation
 npm run test:regression
-npm run test:voice
+npm run test:navigation
 npm run test:assistant:server
-npx expo export --platform android --output-dir .expo/android-export
 ```
-
-The export checks the production JavaScript bundle and assets. The EAS `preview` profile already targets an internal Android APK. An APK build still requires an EAS project and signing configuration.
-
-Before creating an APK, test onboarding, all five tabs, Android Back, and persistence on a device. Check a small screen in Light and Dark with enlarged type and TalkBack. Open the keyboard across onboarding, Budget and Goals editors, and Ask Nemo. Verify that the active field, submit action and composer stay reachable. Listen to an assistant reply, replay it, and switch tabs or background the app while it is speaking. Test Ask Nemo offline and with the optional server unavailable.
