@@ -321,19 +321,20 @@ export default function ProfileScreen() {
         {remoteAssistantAvailable && (
           <>
             <Divider />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 6 }}>
-              <Feather name="cpu" size={18} color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <AppText variant="label">Gemini Cloud AI</AppText>
-                <AppText variant="caption" tone="muted">
-                  {remoteOptIn ? 'Natural grounded replies via Render API' : 'On-device offline assistant only'}
-                </AppText>
+            <View style={{ gap: 2, paddingVertical: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <Feather name="cpu" size={18} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <MotionToggle
+                    label="Gemini Cloud AI"
+                    checked={remoteOptIn}
+                    onChange={(next) => setRemoteOptIn(next)}
+                  />
+                </View>
               </View>
-              <MotionToggle
-                checked={remoteOptIn}
-                label="Toggle Gemini Cloud AI"
-                onChange={(next) => setRemoteOptIn(next)}
-              />
+              <AppText variant="caption" tone="muted" style={{ paddingLeft: 34 }}>
+                {remoteOptIn ? 'Natural grounded replies via Render API' : 'On-device offline assistant only'}
+              </AppText>
             </View>
           </>
         )}
