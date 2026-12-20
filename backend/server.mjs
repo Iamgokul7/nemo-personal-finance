@@ -90,17 +90,49 @@ export function sanitizeAndCheckAssistantText(rawText) {
   return { ok: true, text: cleaned };
 }
 
+async function callGeminiWithFallback({ models, bodyBuilder, apiKey, fetchRequest, signal }) {
+  for (const candidateModel of models) {
+    const result = await fetchRequest(`https://generativelanguage.googleapis.com/v1beta/models/${candidateModel}:generateContent`, {
+      method: 'POST',
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(bodyBuilder(candidateModel)),
+      signal,
+    });
+    if (result.ok) {
+      return { ok: true, model: candidateModel, payload: await result.json() };
+    }
+    const errSnippet = await result.text().catch(() => '');
+    console.error(`[nemo-gemini] model=${candidateModel} status=${result.status} detail=${errSnippet.slice(0, 180)}`);
+    if (result.status !== 404 && result.status !== 429 && result.status !== 503) {
+      return { ok: false };
+    }
+  }
+  return { ok: false };
+}
+
+function modelFallbackChain(primary) {
+  const chain = [primary];
+  for (const fallback of ['gemini-2.5-flash-lite', 'gemini-2.0-flash']) {
+    if (!chain.includes(fallback)) chain.push(fallback);
+  }
+  return chain;
+}
+
 async function classifyQuestion({ question, model, apiKey, fetchRequest, signal }) {
-  const result = await fetchRequest(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    redirect: 'error',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
+  const models = model === defaultGeminiModel ? modelFallbackChain(model) : [model];
+  const res = await callGeminiWithFallback({
+    models,
+    apiKey,
+    fetchRequest,
+    signal,
+    bodyBuilder: (m) => ({
       systemInstruction: { parts: [{ text: intentInstruction }] },
       contents: [{ role: 'user', parts: [{ text: question }] }],
       generationConfig: {
         temperature: 0,
         maxOutputTokens: 256,
+        ...(m.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
         responseMimeType: 'application/json',
         responseJsonSchema: {
           type: 'object',
@@ -110,11 +142,9 @@ async function classifyQuestion({ question, model, apiKey, fetchRequest, signal 
         },
       },
     }),
-    signal,
   });
-  if (!result.ok) return undefined;
-  const payload = await result.json();
-  const candidate = payload?.candidates?.[0];
+  if (!res.ok) return undefined;
+  const candidate = res.payload?.candidates?.[0];
   if (candidate?.finishReason !== 'STOP' || !Array.isArray(candidate.content?.parts)) return undefined;
   const text = candidate.content.parts.filter((part) => !part?.thought && typeof part?.text === 'string')
     .map((part) => part.text).join('');
@@ -142,25 +172,30 @@ async function generateGroundedReply({ question, history, financialContext, mode
   const userMessage = `USER_FINANCIAL_CONTEXT:\n${contextJson}\n\nUSER_QUESTION:\n${question}`;
   contents.push({ role: 'user', parts: [{ text: userMessage }] });
 
-  const result = await fetchRequest(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    redirect: 'error',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
+  const models = model === defaultGeminiModel ? modelFallbackChain(model) : [model];
+  const res = await callGeminiWithFallback({
+    models,
+    apiKey,
+    fetchRequest,
+    signal,
+    bodyBuilder: (m) => ({
       systemInstruction: { parts: [{ text: chatSystemInstruction }] },
       contents,
       generationConfig: {
         temperature: 0.35,
-        maxOutputTokens: 512,
+        maxOutputTokens: 1024,
+        ...(m.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       },
     }),
-    signal,
   });
-  if (!result.ok) return undefined;
-  const payload = await result.json();
-  const candidate = payload?.candidates?.[0];
-  if (!candidate || !Array.isArray(candidate.content?.parts)) return undefined;
+  if (!res.ok) return undefined;
+  const candidate = res.payload?.candidates?.[0];
+  if (!candidate || !Array.isArray(candidate.content?.parts)) {
+    console.error('[nemo-gemini] chat missing candidate parts:', JSON.stringify(res.payload).slice(0, 200));
+    return undefined;
+  }
   if (candidate.finishReason && candidate.finishReason !== 'STOP' && candidate.finishReason !== 'MAX_TOKENS') {
+    console.error(`[nemo-gemini] chat blocked finishReason=${candidate.finishReason}`);
     return undefined;
   }
   const text = candidate.content.parts
