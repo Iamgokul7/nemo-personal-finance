@@ -2,6 +2,12 @@
 
 Nemo Personal Finance is an AI-powered personal finance companion built with React Native (Expo), custom Android native Kotlin modules, a Node.js and PostgreSQL backend on Render, Firebase Authentication, and Gemini 3.5 Flash Lite.
 
+## Download & Demo
+
+- **Android APK (ARM64):** [Download from GitHub Releases (v1.0.0)](https://github.com/Iamgokul7/nemo-personal-finance/releases/latest)
+- **Demo Video:** [Watch Walkthrough](https://drive.google.com/file/d/1vzAHqE-yddAeCKZV1fry10GLuaa0hEo7/view?usp=drive_link)
+- **Live Backend Health Check:** https://nemo-finance-api-5sjp.onrender.com/health
+
 ## Key Capabilities
 
 - **Authentication & Multi-Account Workspaces:** Firebase Authentication supporting Email/Password, Password Reset, Google Sign-In, and SMS OTP with strict per-UID workspace isolation.
