@@ -1,0 +1,44 @@
+{
+  "name": "nemo-finance",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "assistant:server": "node --env-file-if-exists=backend/.env backend/server.mjs",
+    "test:assistant:server": "node --test backend/server.test.mjs",
+    "test:navigation": "node --test tests/navigation.test.cjs",
+    "test:regression": "node --test tests/regression.test.cjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app src backend tests"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-firebase/auth": "^27.2.0",
+    "@react-native-google-signin/google-signin": "^17.0.0",
+    "expo": "~58.1.4",
+    "expo-constants": "~58.0.16",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.1",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  }
+}

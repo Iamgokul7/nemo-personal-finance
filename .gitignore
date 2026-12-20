@@ -1,0 +1,64 @@
+# Dependencies & caches
+node_modules/
+backend/node_modules/
+.expo/
+.expo-shared/
+.npm-cache/
+expo-env.d.ts
+dist/
+web-build/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Native build outputs & generated caches
+.gradle/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+/ios/
+
+# Build binaries & local APKs
+*.apk
+*.aab
+/artifacts/
+
+# Secrets & local Firebase/signing credentials (never commit)
+.env
+.env.*
+backend/.env
+!.env.example
+secrets/
+credentials.json
+google-services.json
+/android/app/google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local checkpoints, screenshots, audit docs & unused legacy assets
+/.checkpoints/
+/docs/
+/LOGO/
+/nemo/
+/Nemo 2.0 screenshots/
+/nemo 3.0 screenshot/
+/nemo 4.0 screenshots/
+/PHYSICAL PHONE TESTING SCREENSHOTS/
+/scripts/
+
+# Track only the active Studio 3D Nemo mascot assets
+/MASCOT/*
+!/MASCOT/nemo-studio-*.png

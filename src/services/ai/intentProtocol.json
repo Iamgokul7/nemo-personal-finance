@@ -1,0 +1,24 @@
+{
+  "path": "/v1/assistant/intent",
+  "maxQuestionLength": 500,
+  "intents": {
+    "summary": "Financial snapshot or monthly income overview",
+    "income": "Monthly income and recorded income",
+    "balance": "Income remaining after expenses, before savings",
+    "spending": "Total monthly expenses",
+    "savings": "Existing or planned savings and savings rate",
+    "safe-to-spend": "Money remaining after expenses and planned savings",
+    "budget": "Category allocations, spending, or budget totals",
+    "over-budget": "Categories that exceed their existing allocations",
+    "category": "Expense breakdown by category or largest expense category",
+    "transactions": "Recent recorded transactions",
+    "next-step": "Next practical step based on the financial snapshot",
+    "goal": "Progress on a saved goal",
+    "monthly-saving": "Monthly amount needed to reach a saved goal",
+    "completed": "Which saved goals are completed",
+    "overdue": "Which saved goals are overdue",
+    "help": "Unsupported or unrelated question",
+    "sensitive": "Investment, borrowing, tax, or other high-risk financial advice request",
+    "change": "Request to modify records or take an action, including transfers"
+  }
+}
