@@ -6,7 +6,7 @@ import { createFirebaseTokenVerifier } from './auth.mjs';
 import { createMemoryWorkspaceStore, createPostgresWorkspaceStore } from './db.mjs';
 import protocol from './intentProtocol.json' with { type: 'json' };
 
-export const defaultGeminiModel = 'gemini-2.5-flash';
+export const defaultGeminiModel = 'gemini-3.5-flash-lite';
 const maxIntentBodyBytes = 4096;
 const maxChatBodyBytes = 65_536;
 const maxSyncBodyBytes = 512 * 1024;
@@ -112,15 +112,16 @@ async function callGeminiWithFallback({ models, bodyBuilder, apiKey, fetchReques
 }
 
 function modelFallbackChain(primary) {
-  const chain = [primary];
-  for (const fallback of ['gemini-2.5-flash-lite', 'gemini-2.0-flash']) {
+  const deprecated = /^gemini-2\.[05]/i.test(primary);
+  const chain = deprecated ? [] : [primary];
+  for (const fallback of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
     if (!chain.includes(fallback)) chain.push(fallback);
   }
   return chain;
 }
 
 async function classifyQuestion({ question, model, apiKey, fetchRequest, signal }) {
-  const models = model === defaultGeminiModel ? modelFallbackChain(model) : [model];
+  const models = modelFallbackChain(model);
   const res = await callGeminiWithFallback({
     models,
     apiKey,
@@ -172,7 +173,7 @@ async function generateGroundedReply({ question, history, financialContext, mode
   const userMessage = `USER_FINANCIAL_CONTEXT:\n${contextJson}\n\nUSER_QUESTION:\n${question}`;
   contents.push({ role: 'user', parts: [{ text: userMessage }] });
 
-  const models = model === defaultGeminiModel ? modelFallbackChain(model) : [model];
+  const models = modelFallbackChain(model);
   const res = await callGeminiWithFallback({
     models,
     apiKey,
